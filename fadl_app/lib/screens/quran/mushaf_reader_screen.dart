@@ -15,6 +15,7 @@ import '../../core/app_state.dart';
 import '../../core/auto_download.dart';
 import '../../core/format.dart';
 import '../../core/local_user_data.dart';
+import '../../core/madinah_text.dart';
 import '../../core/mushaf_layout.dart';
 import '../../core/offline_tafsir.dart';
 import '../../core/offline_tajweed.dart';
@@ -1655,15 +1656,17 @@ class _LinePage extends StatelessWidget {
       var offset = 0;
       for (final token in entry.value) {
         final spans = <TextSpan>[];
-        for (final rune in token.text!.runes) {
-          final letter = String.fromCharCode(rune);
-          if (letter.trim().isEmpty) {
-            spans.add(TextSpan(text: letter));
+        for (final unit in madinahUnits(token.text!)) {
+          if (unit.text.trim().isEmpty) {
+            spans.add(TextSpan(text: unit.text));
           } else {
-            final rule = letters[offset++].$2;
+            // A tanween + meem pair is drawn as one glyph, but still
+            // consumes both source letters of the tajweed map.
+            final rule = letters[offset].$2;
+            offset += unit.sourceRunes;
             spans.add(
               TextSpan(
-                text: letter,
+                text: unit.text,
                 style: TextStyle(color: scheme.colorFor(rule, dark: dark)),
               ),
             );
@@ -1684,7 +1687,9 @@ class _LinePage extends StatelessWidget {
   ) {
     final ayah = ayahs[token.ayahKey]!;
     final selected = selectedKey == token.ayahKey;
-    final text = token.isEnd ? ayahMarker(ayah['number'] as int) : token.text!;
+    final text = token.isEnd
+        ? ayahMarker(ayah['number'] as int)
+        : madinahText(token.text!);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () =>
@@ -1731,7 +1736,7 @@ class _LinePage extends StatelessWidget {
         painter.text = TextSpan(
           text: token.isEnd
               ? ayahMarker(ayahs[token.ayahKey]!['number'] as int)
-              : token.text,
+              : madinahText(token.text!),
           style: style,
         );
         painter.layout();

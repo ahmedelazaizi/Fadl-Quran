@@ -1,3 +1,4 @@
+import 'package:fadl/core/madinah_text.dart';
 import 'package:fadl/core/mushaf_layout.dart';
 import 'package:fadl/core/quran_data.dart';
 import 'package:fadl/widgets/common.dart';
@@ -185,6 +186,29 @@ void main() {
         if (!_cmapContains(amiriCmap, codePoint)) codePoint,
     };
     expect(fallbackMissing, isEmpty, reason: 'AmiriQuran cmap fallback');
+  });
+
+  test('Al-Madinah draws every printed glyph itself, no fallback', () async {
+    final font = await rootBundle.load('assets/fonts/Al-Madinah.ttf');
+    final cmap = _cmapSubtables(
+      font.buffer.asUint8List(font.offsetInBytes, font.lengthInBytes),
+    );
+    final layout = await MushafLayout.load();
+    final missing = <int>{};
+    for (var page = 1; page <= 604; page++) {
+      for (final line in layout.lines(page)) {
+        for (final token in line.tokens) {
+          if (token.isEnd) continue;
+          for (final codePoint in madinahText(token.text!).runes) {
+            if (!_ignoredFormattingCodePoints.contains(codePoint) &&
+                !_cmapContains(cmap, codePoint)) {
+              missing.add(codePoint);
+            }
+          }
+        }
+      }
+    }
+    expect(missing, isEmpty);
   });
 
   test('Al-Madinah renders every printed line within the page width', () async {
