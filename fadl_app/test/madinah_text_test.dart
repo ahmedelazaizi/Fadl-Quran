@@ -64,6 +64,16 @@ void main() {
       expect(madinahText(plain), plain);
     });
 
+    test('a waqf sign attaches to the letter before it', () {
+      expect(
+        madinahText('ٱلْمَوْتِ \u06DA ذَٰلِكَ'),
+        'ٱلْمَوْتِ\u06DA ذَٰلِكَ',
+      );
+      expect(madinahText('رَّبِّهِمْ \u06D6'), 'رَّبِّهِمْ\u06D6');
+      // The space between two words is untouched.
+      expect(madinahText('قُلْ هُوَ'), 'قُلْ هُوَ');
+    });
+
     test('units keep the source length of merged pairs', () {
       final units = madinahUnits('ةٍۢا');
       expect(units.map((unit) => unit.sourceRunes), [1, 2, 1]);
@@ -161,8 +171,9 @@ void main() {
       var ayahs = 0;
       final mismatches = <String>[];
       for (var page = 1; page <= 604; page++) {
-        for (final ayah in (quran.page(page)['ayahs'] as List)
-            .cast<Map<String, dynamic>>()) {
+        for (final ayah
+            in (quran.page(page)['ayahs'] as List)
+                .cast<Map<String, dynamic>>()) {
           final key = ayah['key'] as String;
           if (key == '1:1') continue; // basmala is drawn as its own line
           ayahs++;
