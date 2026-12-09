@@ -13,7 +13,13 @@
 /// * Iqlab is written by the font as a plain vowel plus the small meem
 ///   (fatha / damma + U+06E2, kasra + U+06ED).
 /// * The imala / ishmam signs are U+065C / U+06EC in the font.
+/// * Its waqf signs (ۖ ۗ ۘ ۙ ۚ ۛ) are zero-width glyphs drawn on the baseline,
+///   so after a space they land on top of the previous word. They are drawn
+///   with the Amiri Quran font instead, which raises them into the gap
+///   between the words as in the printed mushaf.
 library;
+
+import 'package:flutter/painting.dart';
 
 const _fathatan = 0x064B;
 const _dammatan = 0x064C;
@@ -82,3 +88,47 @@ List<MadinahUnit> madinahUnits(String text) {
 /// [text] re-encoded for the Al-Madinah font.
 String madinahText(String text) =>
     madinahUnits(text).map((unit) => unit.text).join();
+
+/// Whether [text] is a single waqf sign (U+06D6..U+06DB) standing between words.
+bool isWaqfSign(String text) {
+  if (text.runes.length != 1) return false;
+  final rune = text.runes.first;
+  return rune >= 0x06D6 && rune <= 0x06DB;
+}
+
+/// Extra space put before every waqf sign.
+const waqfGap = ' ';
+
+/// The font that draws waqf signs; see the library notes.
+const waqfFontFamily = 'AmiriQuran';
+
+/// [text] as spans for the Al-Madinah font: the text itself, with every waqf
+/// sign switched to [waqfFontFamily].
+List<TextSpan> madinahSpans(String text) {
+  final spans = <TextSpan>[];
+  final run = StringBuffer();
+  void flush() {
+    if (run.isEmpty) return;
+    spans.add(TextSpan(text: run.toString()));
+    run.clear();
+  }
+
+  for (final unit in madinahUnits(text)) {
+    if (isWaqfSign(unit.text)) {
+      // The sign is drawn over the space before it and is wider than one
+      // space: a second space keeps it clear of the previous word.
+      run.write(waqfGap);
+      flush();
+      spans.add(
+        TextSpan(
+          text: unit.text,
+          style: const TextStyle(fontFamily: waqfFontFamily),
+        ),
+      );
+    } else {
+      run.write(unit.text);
+    }
+  }
+  flush();
+  return spans;
+}

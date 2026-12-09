@@ -64,6 +64,15 @@ void main() {
       expect(madinahText(plain), plain);
     });
 
+    test('waqf signs get their own Amiri span and an extra gap', () {
+      final spans = madinahSpans('ٱلْمَوْتِ \u06DA');
+      expect(spans.map((span) => span.text), ['ٱلْمَوْتِ  ', '\u06DA']);
+      expect(spans.first.style, isNull);
+      expect(spans.last.style?.fontFamily, waqfFontFamily);
+      // A mark inside a word (small high seen) stays with the word's font.
+      expect(madinahSpans('وَيَبْصُ\u06DCطُ'), hasLength(1));
+    });
+
     test('units keep the source length of merged pairs', () {
       final units = madinahUnits('ةٍۢا');
       expect(units.map((unit) => unit.sourceRunes), [1, 2, 1]);
@@ -161,8 +170,9 @@ void main() {
       var ayahs = 0;
       final mismatches = <String>[];
       for (var page = 1; page <= 604; page++) {
-        for (final ayah in (quran.page(page)['ayahs'] as List)
-            .cast<Map<String, dynamic>>()) {
+        for (final ayah
+            in (quran.page(page)['ayahs'] as List)
+                .cast<Map<String, dynamic>>()) {
           final key = ayah['key'] as String;
           if (key == '1:1') continue; // basmala is drawn as its own line
           ayahs++;
