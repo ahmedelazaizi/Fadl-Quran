@@ -27,6 +27,7 @@ import '../../core/quran_data.dart';
 import '../../core/quran_storage.dart';
 import '../../core/quran_audio.dart';
 import '../../core/theme.dart';
+import '../../widgets/surah_banner.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/prayer_labels.dart';
 import '../../widgets/common.dart';
@@ -1880,79 +1881,63 @@ class _SurahFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: compact
+    final l10n = AppLocalizations.of(context)!;
+    final dark = palette.canvas.computeLuminance() < 0.25;
+    final green = dark ? const Color(0xFF123F33) : const Color(0xFF1B6B53);
+    // The title scales down to fit short lines on small screens.
+    final title = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        l10n.surahName(surah['nameAr'] as String),
+        maxLines: 1,
+        style: FadlFonts.mushaf(
+          size: compact ? 18 : 22,
+          color: palette.accent,
+          height: 1.3,
+        ),
+      ),
+    );
+    return Padding(
+      padding: compact
           ? const EdgeInsets.symmetric(vertical: 2)
           : const EdgeInsets.only(top: 8, bottom: 4),
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? 6 : 14,
-        vertical: compact ? 2 : 10,
-      ),
-      decoration: BoxDecoration(
-        color: palette.frame,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: FadlColors.gold.withValues(alpha: 0.7),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: FadlColors.gold.withValues(alpha: 0.12),
-            blurRadius: 3,
-            spreadRadius: 1,
-          ),
-        ],
-      ),
-      child: CustomPaint(
-        foregroundPainter: _SurahFrameOrnamentPainter(
-          color: FadlColors.gold.withValues(alpha: 0.45),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // A compact frame fills one mushaf line, whose height follows the
-            // screen: the title scales down to fit short lines.
-            if (compact)
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    AppLocalizations.of(
-                      context,
-                    )!.surahName(surah['nameAr'] as String),
-                    maxLines: 1,
-                    style: FadlFonts.mushaf(size: 15, color: palette.accent),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // A compact banner fills one mushaf line, whose height follows the
+          // screen; with a basmala the line is shared between the two.
+          final slot = constraints.hasBoundedHeight
+              ? constraints.maxHeight
+              : 64.0;
+          final bannerHeight = !compact
+              ? 64.0
+              : showBasmala
+              ? slot * 0.62
+              : slot;
+          final banner = SurahBanner(
+            height: bannerHeight,
+            green: green,
+            gold: FadlColors.gold,
+            panel: palette.frame,
+            child: compact
+                ? title
+                : Row(
+                    children: [
+                      Text(
+                        l10n.surahOrder(_number(context, surah['id'])),
+                        style: FadlFonts.ui(size: 11.5, color: palette.muted),
+                      ),
+                      Expanded(child: Center(child: title)),
+                      Text(
+                        l10n.surahVerses(_number(context, surah['ayahCount'])),
+                        style: FadlFonts.ui(size: 11.5, color: palette.muted),
+                      ),
+                    ],
                   ),
-                ),
-              )
-            else
-              Row(
-                children: [
-                  Text(
-                    AppLocalizations.of(
-                      context,
-                    )!.surahOrder(_number(context, surah['id'])),
-                    style: FadlFonts.ui(size: 11.5, color: palette.muted),
-                  ),
-                  Expanded(
-                    child: Text(
-                      AppLocalizations.of(
-                        context,
-                      )!.surahName(surah['nameAr'] as String),
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      style: FadlFonts.mushaf(size: 20, color: palette.accent),
-                    ),
-                  ),
-                  Text(
-                    AppLocalizations.of(
-                      context,
-                    )!.surahVerses(_number(context, surah['ayahCount'])),
-                    style: FadlFonts.ui(size: 11.5, color: palette.muted),
-                  ),
-                ],
-              ),
-            if (showBasmala)
+          );
+          if (!showBasmala) return banner;
+          return Column(
+            children: [
+              banner,
               Expanded(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
@@ -1967,52 +1952,12 @@ class _SurahFrame extends StatelessWidget {
                   ),
                 ),
               ),
-          ],
-        ),
+            ],
+          );
+        },
       ),
     );
   }
-}
-
-class _SurahFrameOrnamentPainter extends CustomPainter {
-  const _SurahFrameOrnamentPainter({required this.color});
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.7;
-    final inset = size.shortestSide < 30 ? 3.5 : 5.0;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(
-          inset,
-          inset,
-          size.width - inset * 2,
-          size.height - inset * 2,
-        ),
-        const Radius.circular(9),
-      ),
-      paint,
-    );
-    final centerY = size.height / 2;
-    for (final centerX in <double>[inset, size.width - inset]) {
-      final diamond = Path()
-        ..moveTo(centerX, centerY - 3)
-        ..lineTo(centerX + 3, centerY)
-        ..lineTo(centerX, centerY + 3)
-        ..lineTo(centerX - 3, centerY)
-        ..close();
-      canvas.drawPath(diamond, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_SurahFrameOrnamentPainter oldDelegate) =>
-      oldDelegate.color != color;
 }
 
 /// Bottom sheet for a tapped ayah: tafsir with edition chips and actions.
