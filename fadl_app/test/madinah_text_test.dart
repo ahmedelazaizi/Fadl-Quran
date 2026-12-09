@@ -64,13 +64,14 @@ void main() {
       expect(madinahText(plain), plain);
     });
 
-    test('waqf signs get their own Amiri span and an extra gap', () {
-      final spans = madinahSpans('ٱلْمَوْتِ \u06DA');
-      expect(spans.map((span) => span.text), ['ٱلْمَوْتِ  ', '\u06DA']);
-      expect(spans.first.style, isNull);
-      expect(spans.last.style?.fontFamily, waqfFontFamily);
-      // A mark inside a word (small high seen) stays with the word's font.
-      expect(madinahSpans('وَيَبْصُ\u06DCطُ'), hasLength(1));
+    test('a waqf sign attaches to the letter before it', () {
+      expect(
+        madinahText('ٱلْمَوْتِ \u06DA ذَٰلِكَ'),
+        'ٱلْمَوْتِ\u06DA ذَٰلِكَ',
+      );
+      expect(madinahText('رَّبِّهِمْ \u06D6'), 'رَّبِّهِمْ\u06D6');
+      // The space between two words is untouched.
+      expect(madinahText('قُلْ هُوَ'), 'قُلْ هُوَ');
     });
 
     test('units keep the source length of merged pairs', () {

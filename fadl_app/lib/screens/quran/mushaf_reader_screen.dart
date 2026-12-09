@@ -1664,14 +1664,10 @@ class _LinePage extends StatelessWidget {
             // consumes both source letters of the tajweed map.
             final rule = letters[offset].$2;
             offset += unit.sourceRunes;
-            if (isWaqfSign(unit.text)) spans.add(const TextSpan(text: waqfGap));
             spans.add(
               TextSpan(
                 text: unit.text,
-                style: TextStyle(
-                  color: scheme.colorFor(rule, dark: dark),
-                  fontFamily: isWaqfSign(unit.text) ? waqfFontFamily : null,
-                ),
+                style: TextStyle(color: scheme.colorFor(rule, dark: dark)),
               ),
             );
           }
@@ -1691,17 +1687,19 @@ class _LinePage extends StatelessWidget {
   ) {
     final ayah = ayahs[token.ayahKey]!;
     final selected = selectedKey == token.ayahKey;
-    final text = token.isEnd ? ayahMarker(ayah['number'] as int) : null;
+    final text = token.isEnd
+        ? ayahMarker(ayah['number'] as int)
+        : madinahText(token.text!);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () =>
           onAyahTap(ayah, surahs[ayah['surahId']]!['nameAr'] as String),
       child: Text.rich(
         TextSpan(
-          text: text,
+          text: token.isEnd ? text : null,
           children: token.isEnd
               ? null
-              : colors[token] ?? madinahSpans(token.text!),
+              : colors[token] ?? [TextSpan(text: text)],
         ),
         textDirection: TextDirection.rtl,
         maxLines: 1,
@@ -1738,8 +1736,7 @@ class _LinePage extends StatelessWidget {
         painter.text = TextSpan(
           text: token.isEnd
               ? ayahMarker(ayahs[token.ayahKey]!['number'] as int)
-              : null,
-          children: token.isEnd ? null : madinahSpans(token.text!),
+              : madinahText(token.text!),
           style: style,
         );
         painter.layout();
