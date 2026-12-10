@@ -1289,7 +1289,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get respectSilentHint =>
-      'When the phone is silent or vibrating: vibrate and notify instead of playing adhan';
+      'When the phone is silent or vibrating: vibrate and notify instead of playing the adhan. If you turn it off, the adhan plays even in silent mode';
 
   @override
   String get testAdhan => 'Test adhan in one minute';
@@ -1311,6 +1311,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get batteryAdvice =>
       'Some phones stop alarms from closed apps to save battery. Tap \"Open battery settings\" to open Fadl\'s app page, then choose Battery and set it to Unrestricted. On Xiaomi, Oppo and Vivo phones, also enable Autostart on the same page.';
+
+  @override
+  String get adhanVolume => 'Adhan volume';
+
+  @override
+  String get adhanVolumeHint =>
+      'Lowers the adhan relative to your phone\'s alarm volume. To make it louder, use \"Set alarm volume\".';
+
+  @override
+  String get alarmVolumeButton => 'Set alarm volume';
+
+  @override
+  String get alarmVolumeHint =>
+      'The adhan plays on the alarm channel, not media or ringer, so the volume keys do not change it normally. On this page the keys change the alarm volume.';
+
+  @override
+  String get alarmVolumeZero =>
+      'The alarm volume is off, so the adhan will not be heard. Raise it with the button below.';
 
   @override
   String get openBatterySettings => 'Open battery settings';
