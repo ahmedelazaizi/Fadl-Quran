@@ -152,7 +152,12 @@ class AppState extends ChangeNotifier {
       'adhanModes': <String, String>{},
       'fajrSound': defaultFajrAdhanSound,
       'regularSound': defaultAdhanSound,
-      'respectSilent': false,
+      // On by default: a phone on silent or vibrate gets a vibration and a
+      // notification instead of the adhan (the adhan plays on the alarm
+      // stream, which silent mode would otherwise not mute).
+      'respectSilent': true,
+      // Relative gain 0.1-1.0 on top of the system alarm volume.
+      'adhanVolume': 1.0,
       ...storedNotifications,
       'adhan': {
         'fajr': true,
@@ -235,6 +240,7 @@ class AppState extends ChangeNotifier {
           'fajrSound': notifications['fajrSound'],
           'regularSound': notifications['regularSound'],
           'respectSilent': notifications['respectSilent'],
+          'adhanVolume': notifications['adhanVolume'],
         };
         await prefs.setString(_notificationsKey, jsonEncode(notifications));
       }

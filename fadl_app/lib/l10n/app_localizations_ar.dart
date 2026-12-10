@@ -1271,7 +1271,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get respectSilentHint =>
-      'عند ضبط الهاتف على الصامت أو الاهتزاز: اهتزاز وإشعار بدل الأذان';
+      'عند ضبط الهاتف على الصامت أو الاهتزاز: اهتزاز وإشعار بدل الأذان. إذا أغلقته يُرفع الأذان حتى في الوضع الصامت';
 
   @override
   String get testAdhan => 'تجربة الأذان بعد دقيقة';
@@ -1292,6 +1292,24 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get batteryAdvice =>
       'بعض الهواتف توقف منبّهات التطبيقات المغلقة لتوفير البطارية. اضغط «فتح إعدادات البطارية» فتظهر صفحة «فضل»، ثم اختر «البطارية» واجعلها «غير مقيّد» (أو «بلا قيود»). وفي هواتف شاومي وأوبو وفيفو فعّل أيضًا «التشغيل التلقائي» من نفس الصفحة.';
+
+  @override
+  String get adhanVolume => 'مستوى صوت الأذان';
+
+  @override
+  String get adhanVolumeHint =>
+      'يخفّض الأذان نسبةً إلى صوت المنبّه في هاتفك. لرفعه أكثر استخدم زر «ضبط صوت المنبّه».';
+
+  @override
+  String get alarmVolumeButton => 'ضبط صوت المنبّه';
+
+  @override
+  String get alarmVolumeHint =>
+      'الأذان يعمل على قناة المنبّه، لا الوسائط ولا الرنين، لذلك لا تغيّره أزرار الصوت عادةً. داخل هذه الصفحة تغيّر الأزرار صوت المنبّه.';
+
+  @override
+  String get alarmVolumeZero =>
+      'صوت المنبّه مغلق، فلن يُسمع الأذان. ارفعه من الزر أدناه.';
 
   @override
   String get openBatterySettings => 'فتح إعدادات البطارية';

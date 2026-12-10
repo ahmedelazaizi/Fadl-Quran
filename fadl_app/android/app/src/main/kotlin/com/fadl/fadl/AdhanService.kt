@@ -108,6 +108,7 @@ class AdhanService : Service() {
     private var player: MediaPlayer? = null
     private var focus: Any? = null
     private var current: JSONObject? = null
+    private var gain = 1f
     private val audio by lazy { getSystemService(AUDIO_SERVICE) as AudioManager }
     private val attributes: AudioAttributes = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_ALARM)
@@ -117,9 +118,9 @@ class AdhanService : Service() {
         when (change) {
             AudioManager.AUDIOFOCUS_LOSS -> finish(completed = false)
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> player?.takeIf { it.isPlaying }?.pause()
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> player?.setVolume(0.3f, 0.3f)
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> player?.setVolume(gain * 0.3f, gain * 0.3f)
             AudioManager.AUDIOFOCUS_GAIN -> player?.run {
-                setVolume(1f, 1f)
+                setVolume(gain, gain)
                 if (!isPlaying) start()
             }
         }
@@ -151,6 +152,7 @@ class AdhanService : Service() {
         }
         releasePlayer()
         current = event
+        gain = event.optDouble("volume", 1.0).toFloat().coerceIn(0.1f, 1f)
         val source = resolveSource(event)
         val silent = event.optBoolean("respectSilent") && audio.ringerMode != AudioManager.RINGER_MODE_NORMAL
         if (source == null || silent) {
@@ -253,6 +255,7 @@ class AdhanService : Service() {
         val mp = MediaPlayer()
         player = mp
         mp.setAudioAttributes(attributes)
+        mp.setVolume(gain, gain)
         when (source) {
             is Int -> resources.openRawResourceFd(source).use {
                 mp.setDataSource(it.fileDescriptor, it.startOffset, it.length)

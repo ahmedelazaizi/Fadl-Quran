@@ -2423,7 +2423,7 @@ abstract class AppLocalizations {
   /// No description provided for @respectSilentHint.
   ///
   /// In en, this message translates to:
-  /// **'When the phone is silent or vibrating: vibrate and notify instead of playing adhan'**
+  /// **'When the phone is silent or vibrating: vibrate and notify instead of playing the adhan. If you turn it off, the adhan plays even in silent mode'**
   String get respectSilentHint;
 
   /// No description provided for @testAdhan.
@@ -2461,6 +2461,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Some phones stop alarms from closed apps to save battery. Tap \"Open battery settings\" to open Fadl\'s app page, then choose Battery and set it to Unrestricted. On Xiaomi, Oppo and Vivo phones, also enable Autostart on the same page.'**
   String get batteryAdvice;
+
+  /// No description provided for @adhanVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Adhan volume'**
+  String get adhanVolume;
+
+  /// No description provided for @adhanVolumeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Lowers the adhan relative to your phone\'s alarm volume. To make it louder, use \"Set alarm volume\".'**
+  String get adhanVolumeHint;
+
+  /// No description provided for @alarmVolumeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Set alarm volume'**
+  String get alarmVolumeButton;
+
+  /// No description provided for @alarmVolumeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The adhan plays on the alarm channel, not media or ringer, so the volume keys do not change it normally. On this page the keys change the alarm volume.'**
+  String get alarmVolumeHint;
+
+  /// No description provided for @alarmVolumeZero.
+  ///
+  /// In en, this message translates to:
+  /// **'The alarm volume is off, so the adhan will not be heard. Raise it with the button below.'**
+  String get alarmVolumeZero;
 
   /// No description provided for @openBatterySettings.
   ///
