@@ -28,6 +28,7 @@ import '../../core/quran_storage.dart';
 import '../../core/quran_audio.dart';
 import '../../core/theme.dart';
 import '../../widgets/ayah_marker.dart';
+import '../../widgets/page_frame.dart';
 import '../../widgets/surah_banner.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/prayer_labels.dart';
@@ -1827,40 +1828,45 @@ class _LinePage extends StatelessWidget {
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onEmptyTap,
-          child: Container(
-            color: palette.page,
-            padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
-            child: Column(
-              children: [
-                for (final line in lines)
-                  _slot(line, height, width, ayahs, surahs, colors),
-                Expanded(
-                  child: Row(
-                    children: [
-                      Text(
-                        AppLocalizations.of(context)!.juzName(
-                          Localizations.localeOf(context).languageCode == 'ar'
-                              ? juzNamesAr[(data['juz'] as int) - 1]
-                              : _number(context, data['juz']),
+          child: CustomPaint(
+            foregroundPainter: PageBorderPainter(gold: FadlColors.gold),
+            child: Container(
+              color: palette.page,
+              padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
+              child: Column(
+                children: [
+                  for (final line in lines)
+                    _slot(line, height, width, ayahs, surahs, colors),
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Text(
+                          AppLocalizations.of(context)!.juzName(
+                            Localizations.localeOf(context).languageCode == 'ar'
+                                ? juzNamesAr[(data['juz'] as int) - 1]
+                                : _number(context, data['juz']),
+                          ),
+                          style: FadlFonts.ui(size: 11, color: palette.muted),
                         ),
-                        style: FadlFonts.ui(size: 11, color: palette.muted),
-                      ),
-                      const Spacer(),
-                      Text(
-                        _number(context, data['page']),
-                        style: FadlFonts.ui(size: 13, color: palette.accent),
-                      ),
-                      const Spacer(),
-                      Text(
-                        AppLocalizations.of(
-                          context,
-                        )!.surahName(surahs.values.last['nameAr'] as String),
-                        style: FadlFonts.ui(size: 11, color: palette.muted),
-                      ),
-                    ],
+                        const Spacer(),
+                        PageNumberBadge(
+                          label: _number(context, data['page']),
+                          gold: FadlColors.gold,
+                          fill: palette.page,
+                          style: FadlFonts.ui(size: 13, color: palette.accent),
+                        ),
+                        const Spacer(),
+                        Text(
+                          AppLocalizations.of(
+                            context,
+                          )!.surahName(surahs.values.last['nameAr'] as String),
+                          style: FadlFonts.ui(size: 11, color: palette.muted),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );
