@@ -27,6 +27,7 @@ import '../../core/quran_data.dart';
 import '../../core/quran_storage.dart';
 import '../../core/quran_audio.dart';
 import '../../core/theme.dart';
+import '../../widgets/ayah_marker.dart';
 import '../../widgets/surah_banner.dart';
 import '../../l10n/app_localizations.dart';
 import '../../l10n/prayer_labels.dart';
@@ -1688,28 +1689,30 @@ class _LinePage extends StatelessWidget {
   ) {
     final ayah = ayahs[token.ayahKey]!;
     final selected = selectedKey == token.ayahKey;
-    final text = token.isEnd
-        ? ayahMarker(ayah['number'] as int)
-        : madinahText(token.text!);
+    final text = token.isEnd ? null : madinahText(token.text!);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () =>
           onAyahTap(ayah, surahs[ayah['surahId']]!['nameAr'] as String),
-      child: Text.rich(
-        TextSpan(
-          text: token.isEnd ? text : null,
-          children: token.isEnd
-              ? null
-              : colors[token] ?? [TextSpan(text: text)],
-        ),
-        textDirection: TextDirection.rtl,
-        maxLines: 1,
-        softWrap: false,
-        style: style.copyWith(
-          color: token.isEnd ? FadlColors.gold : palette.text,
-          backgroundColor: selected ? palette.highlight : null,
-        ),
-      ),
+      child: token.isEnd
+          ? AyahMarker(
+              number: ayah['number'] as int,
+              fontSize: style.fontSize!,
+              gold: FadlColors.gold,
+              fill: palette.page,
+              numberColor: palette.accent,
+              highlight: selected ? palette.highlight : null,
+            )
+          : Text.rich(
+              TextSpan(children: colors[token] ?? [TextSpan(text: text)]),
+              textDirection: TextDirection.rtl,
+              maxLines: 1,
+              softWrap: false,
+              style: style.copyWith(
+                color: palette.text,
+                backgroundColor: selected ? palette.highlight : null,
+              ),
+            ),
     );
   }
 
@@ -1734,12 +1737,11 @@ class _LinePage extends StatelessWidget {
       final painter = TextPainter(textDirection: TextDirection.rtl);
       var width = 0.0;
       for (final token in line.tokens) {
-        painter.text = TextSpan(
-          text: token.isEnd
-              ? ayahMarker(ayahs[token.ayahKey]!['number'] as int)
-              : madinahText(token.text!),
-          style: style,
-        );
+        if (token.isEnd) {
+          width += AyahMarker.widthFor(size);
+          continue;
+        }
+        painter.text = TextSpan(text: madinahText(token.text!), style: style);
         painter.layout();
         width += painter.width;
       }
