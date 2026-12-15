@@ -50,6 +50,8 @@ class _AdhanSettingsScreenState extends State<AdhanSettingsScreen>
   bool? _batteryExempt;
   bool? _exactAlarms;
   bool _busy = false;
+  double? _alarmVolume;
+  double? _draftVolume;
 
   @override
   void initState() {
@@ -58,12 +60,15 @@ class _AdhanSettingsScreenState extends State<AdhanSettingsScreen>
     _refreshImports();
     _refreshBattery();
     _refreshExactAlarms();
+    _refreshAlarmVolume();
+    unawaited(_adhan.controlAlarmVolume(true).catchError((_) {}));
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     if (_previewing != null) unawaited(_adhan.stopPreview().catchError((_) {}));
+    unawaited(_adhan.controlAlarmVolume(false).catchError((_) {}));
     super.dispose();
   }
 
@@ -121,13 +126,33 @@ class _AdhanSettingsScreenState extends State<AdhanSettingsScreen>
     unawaited(LocalNotifications.instance.reschedule(state));
   }
 
+  Future<void> _refreshAlarmVolume() async {
+    try {
+      final level = await _adhan.alarmVolume();
+      if (mounted) setState(() => _alarmVolume = level);
+    } on PlatformException {
+      // Unknown level: the warning simply stays hidden.
+    }
+  }
+
+  Future<void> _showAlarmVolume() async {
+    try {
+      await _adhan.showAlarmVolume();
+    } on PlatformException catch (e) {
+      _toast(e.message ?? _l.previewError);
+    }
+  }
+
   Future<void> _togglePreview(String soundId) async {
     try {
       if (_previewing == soundId) {
         await _adhan.stopPreview();
         setState(() => _previewing = null);
       } else {
-        await _adhan.preview(soundId);
+        await _adhan.preview(
+          soundId,
+          volume: adhanVolumeOf(context.read<AppState>().notifications),
+        );
         setState(() => _previewing = soundId);
       }
     } on PlatformException catch (e) {
@@ -196,6 +221,7 @@ class _AdhanSettingsScreenState extends State<AdhanSettingsScreen>
       await _adhan.testAlarm(
         soundForPrayer(notifications, 'dhuhr')!,
         respectSilent: notifications['respectSilent'] == true,
+        volume: adhanVolumeOf(notifications),
       );
       _toast(_l.testAdhanScheduled);
     } on PlatformException catch (e) {
@@ -306,6 +332,72 @@ class _AdhanSettingsScreenState extends State<AdhanSettingsScreen>
                       prayerL(context).respectSilentHint,
                       style: FadlFonts.ui(size: 12.5),
                     ),
+                  ),
+                  ListTile(
+                    leading: const Icon(
+                      Icons.volume_up_rounded,
+                      color: FadlColors.sage,
+                    ),
+                    title: Text(
+                      prayerL(context).adhanVolume,
+                      style: FadlFonts.ui(size: 15, weight: FontWeight.w700),
+                    ),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Slider(
+                          value:
+                              _draftVolume ??
+                              adhanVolumeOf(
+                                context.watch<AppState>().notifications,
+                              ),
+                          min: 0.1,
+                          divisions: 9,
+                          label:
+                              '${((_draftVolume ?? adhanVolumeOf(notifications)) * 100).round()}%',
+                          onChanged: (value) =>
+                              setState(() => _draftVolume = value),
+                          onChangeEnd: (value) async {
+                            await _update({'adhanVolume': value});
+                            if (mounted) setState(() => _draftVolume = null);
+                          },
+                        ),
+                        Text(
+                          prayerL(context).adhanVolumeHint,
+                          style: FadlFonts.ui(size: 12.5),
+                        ),
+                        if (_alarmVolume == 0)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text(
+                              prayerL(context).alarmVolumeZero,
+                              style: FadlFonts.ui(
+                                size: 12.5,
+                                weight: FontWeight.w700,
+                                color: Theme.of(context).colorScheme.error,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  ListTile(
+                    leading: const Icon(
+                      Icons.notifications_active_rounded,
+                      color: FadlColors.sage,
+                    ),
+                    title: Text(
+                      prayerL(context).alarmVolumeButton,
+                      style: FadlFonts.ui(size: 15, weight: FontWeight.w700),
+                    ),
+                    subtitle: Text(
+                      prayerL(context).alarmVolumeHint,
+                      style: FadlFonts.ui(size: 12.5),
+                    ),
+                    onTap: () async {
+                      await _showAlarmVolume();
+                      await _refreshAlarmVolume();
+                    },
                   ),
                   ListTile(
                     leading: const Icon(

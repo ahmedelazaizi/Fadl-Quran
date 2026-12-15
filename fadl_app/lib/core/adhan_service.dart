@@ -109,6 +109,7 @@ class AdhanEvent {
     required this.nameAr,
     required this.sound,
     required this.respectSilent,
+    this.volume = 1.0,
     this.title,
     this.body,
   });
@@ -118,6 +119,9 @@ class AdhanEvent {
   final String nameAr;
   final String sound;
   final bool respectSilent;
+
+  /// Gain 0.1-1.0 applied to the player, on top of the alarm volume.
+  final double volume;
   final String? title;
   final String? body;
 
@@ -128,6 +132,7 @@ class AdhanEvent {
     'nameAr': nameAr,
     'sound': sound,
     'respectSilent': respectSilent,
+    'volume': volume,
     'title': ?title,
     'body': ?body,
   };
@@ -177,6 +182,7 @@ String? prayerFromNotification(Map item) {
           nameAr: prayerNames[prayer]!,
           sound: soundForPrayer(notifications, prayer)!,
           respectSilent: notifications['respectSilent'] == true,
+          volume: adhanVolumeOf(notifications),
           title: item['title'] as String?,
           body: dua ?? item['body'] as String?,
         ),
@@ -205,6 +211,12 @@ Future<String?> loadAdhanDua() async {
     debugPrint('loadAdhanDua failed: $e');
   }
   return null;
+}
+
+/// The saved adhan gain, clamped to 0.1-1.0 (1.0 when unset).
+double adhanVolumeOf(Map notifications) {
+  final value = notifications['adhanVolume'];
+  return value is num ? value.toDouble().clamp(0.1, 1.0) : 1.0;
 }
 
 /// A user-imported audio file in app-private storage.
@@ -253,10 +265,34 @@ class AdhanService {
     if (supported) await channel.invokeMethod<void>('cancelAll');
   }
 
-  Future<void> preview(String soundId) async {
+  Future<void> preview(String soundId, {double volume = 1.0}) async {
     if (supported || clipsOnly) {
-      await channel.invokeMethod<void>('preview', {'soundId': soundId});
+      await channel.invokeMethod<void>('preview', {
+        'soundId': soundId,
+        'volume': volume,
+      });
     }
+  }
+
+  /// Shows the system alarm-volume panel (the stream the adhan plays on).
+  Future<void> showAlarmVolume() async {
+    if (supported) await channel.invokeMethod<void>('showAlarmVolume');
+  }
+
+  /// While true the hardware volume keys change the alarm volume, so they
+  /// act on the adhan preview; false restores the default.
+  Future<void> controlAlarmVolume(bool enabled) async {
+    if (supported) {
+      await channel.invokeMethod<void>('controlAlarmVolume', {
+        'enabled': enabled,
+      });
+    }
+  }
+
+  /// Current alarm volume as 0-1, or null when unknown.
+  Future<double?> alarmVolume() async {
+    if (!supported) return null;
+    return channel.invokeMethod<double>('alarmVolume');
   }
 
   Future<void> stopPreview() async {
@@ -313,7 +349,11 @@ class AdhanService {
   }
 
   /// Arms a real alarm one minute from now playing [soundId].
-  Future<void> testAlarm(String soundId, {bool respectSilent = false}) async {
+  Future<void> testAlarm(
+    String soundId, {
+    bool respectSilent = false,
+    double volume = 1.0,
+  }) async {
     if (!supported) return;
     final now = DateTime.now();
     await channel.invokeMethod<void>('testAlarm', {
@@ -324,6 +364,7 @@ class AdhanService {
         nameAr: '',
         sound: soundId,
         respectSilent: respectSilent,
+        volume: volume,
         title: 'تجربة الأذان',
       ).toMap(),
     });

@@ -102,7 +102,9 @@ void main() {
         await state.load();
         expect(state.notifications['regularSound'], defaultAdhanSound);
         expect(state.notifications['fajrSound'], defaultFajrAdhanSound);
-        expect(state.notifications['respectSilent'], isFalse);
+        // Silent mode is respected unless the user turns it off.
+        expect(state.notifications['respectSilent'], isTrue);
+        expect(adhanVolumeOf(state.notifications), 1.0);
         expect(prayerMode(state.notifications, 'fajr'), 'adhan');
         expect(prayerMode(state.notifications, 'asr'), 'silent');
         expect(prayerMode(state.notifications, 'dhuhr'), 'adhan');
@@ -120,6 +122,22 @@ void main() {
         expect(restored.notifications['adhan']['asr'], isFalse);
       },
     );
+  });
+
+  test('an explicit saved choice to play in silent mode is kept', () async {
+    SharedPreferences.setMockInitialValues({
+      'fadl.notifications': jsonEncode({'respectSilent': false}),
+    });
+    final state = AppState();
+    await state.load();
+    expect(state.notifications['respectSilent'], isFalse);
+  });
+
+  test('adhan volume is clamped to 0.1-1.0 and defaults to full', () {
+    expect(adhanVolumeOf({}), 1.0);
+    expect(adhanVolumeOf({'adhanVolume': 0.0}), 0.1);
+    expect(adhanVolumeOf({'adhanVolume': 5}), 1.0);
+    expect(adhanVolumeOf({'adhanVolume': 0.5}), 0.5);
   });
 
   group('Fajr rule', () {
@@ -208,6 +226,7 @@ void main() {
       'adhan': {'sunrise': true, 'isha': false},
       'adhanModes': {'maghrib': 'notify'},
       'respectSilent': true,
+      'adhanVolume': 0.4,
     };
 
     test('only future adhan-mode prayers within 48h become native events', () {
@@ -221,6 +240,7 @@ void main() {
         expect(e.at.difference(now), lessThanOrEqualTo(adhanScheduleWindow));
         expect(e.sound, defaultAdhanSound);
         expect(e.respectSilent, isTrue);
+        expect(e.toMap()['volume'], 0.4);
         expect(e.body, 'dua');
         expect(e.toMap()['at'], e.at.millisecondsSinceEpoch);
       }
@@ -356,6 +376,9 @@ void main() {
       await adhan.openBatterySettings();
       final exempt = await adhan.isIgnoringBatteryOptimizations();
       await adhan.testAlarm(defaultAdhanSound);
+      await adhan.showAlarmVolume();
+      await adhan.controlAlarmVolume(true);
+      final alarm = await adhan.alarmVolume();
 
       expect(adhanCalls.map((c) => c.method), [
         'schedule',
@@ -368,10 +391,18 @@ void main() {
         'openBatterySettings',
         'isIgnoringBatteryOptimizations',
         'testAlarm',
+        'showAlarmVolume',
+        'controlAlarmVolume',
+        'alarmVolume',
       ]);
       final events = (adhanCalls[0].arguments as Map)['events'] as List;
       expect((events.single as Map)['key'], 'adhan:asr:2026-05-01');
-      expect(adhanCalls[2].arguments, {'soundId': defaultAdhanSound});
+      expect(adhanCalls[2].arguments, {
+        'soundId': defaultAdhanSound,
+        'volume': 1.0,
+      });
+      expect(adhanCalls[11].arguments, {'enabled': true});
+      expect(alarm, isNull);
       expect(adhanCalls[4].arguments, {'kind': 'fajr'});
       expect(picked?.id, 'fajr_1.audio');
       expect(picked?.kind, 'fajr');

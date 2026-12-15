@@ -3,6 +3,7 @@ package com.fadl.fadl
 import android.app.Activity
 import android.app.AlarmManager
 import android.content.Intent
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
@@ -72,10 +73,29 @@ class MainActivity : FlutterActivity() {
                             .put("sound", call.argument<String>("soundId") ?: "adhan_default")
                             .put("title", "معاينة الأذان")
                             .put("preview", true)
+                            .put("volume", call.argument<Double>("volume") ?: 1.0)
                         val intent = Intent(this, AdhanService::class.java)
                             .setAction(AdhanService.PLAY).putExtra("event", event.toString())
                         if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
                         result.success(null)
+                    }
+                    "showAlarmVolume" -> {
+                        // The adhan plays on the alarm stream, which the
+                        // volume keys do not change by default.
+                        val audio = getSystemService(AUDIO_SERVICE) as AudioManager
+                        audio.adjustStreamVolume(AudioManager.STREAM_ALARM, AudioManager.ADJUST_SAME,
+                            AudioManager.FLAG_SHOW_UI)
+                        result.success(null)
+                    }
+                    "controlAlarmVolume" -> {
+                        volumeControlStream = if (call.argument<Boolean>("enabled") == true)
+                            AudioManager.STREAM_ALARM else AudioManager.USE_DEFAULT_STREAM_TYPE
+                        result.success(null)
+                    }
+                    "alarmVolume" -> {
+                        val audio = getSystemService(AUDIO_SERVICE) as AudioManager
+                        val max = audio.getStreamMaxVolume(AudioManager.STREAM_ALARM).coerceAtLeast(1)
+                        result.success(audio.getStreamVolume(AudioManager.STREAM_ALARM).toDouble() / max)
                     }
                     "stopPreview" -> {
                         startService(Intent(this, AdhanService::class.java).setAction(AdhanService.STOP))
