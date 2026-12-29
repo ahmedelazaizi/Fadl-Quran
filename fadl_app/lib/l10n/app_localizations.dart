@@ -437,7 +437,7 @@ abstract class AppLocalizations {
   /// No description provided for @mushafFontSize.
   ///
   /// In en, this message translates to:
-  /// **'Mushaf font size'**
+  /// **'Large text size'**
   String get mushafFontSize;
 
   /// No description provided for @defaultReciter.
@@ -1213,6 +1213,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Medinan'**
   String get medinan;
+
+  /// No description provided for @largeTextMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Large text'**
+  String get largeTextMode;
 
   /// No description provided for @juzName.
   ///

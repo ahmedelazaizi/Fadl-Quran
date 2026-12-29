@@ -183,7 +183,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get automatic => 'Automatic';
 
   @override
-  String get mushafFontSize => 'Mushaf font size';
+  String get mushafFontSize => 'Large text size';
 
   @override
   String get defaultReciter => 'Default reciter';
@@ -629,6 +629,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get medinan => 'Medinan';
+
+  @override
+  String get largeTextMode => 'Large text';
 
   @override
   String juzName(String name) {

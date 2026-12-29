@@ -178,19 +178,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ),
                     Badge2(
-                      '${_uiNum(context, (_fontDraft ?? state.quranFontSize).round())} px',
+                      '${_uiNum(context, (_fontDraft ?? state.largeFontSize).round())} px',
                     ),
                   ],
                 ),
                 Slider(
-                  min: 18,
-                  max: 32,
-                  divisions: 14,
-                  value: (_fontDraft ?? state.quranFontSize).clamp(18, 32),
+                  min: 28,
+                  max: 56,
+                  divisions: 7,
+                  value: (_fontDraft ?? state.largeFontSize).clamp(28, 56),
                   activeColor: FadlColors.sage,
                   onChanged: (v) => setState(() => _fontDraft = v),
                   onChangeEnd: (v) async {
-                    await _settings({'fontSize': v.round()});
+                    await _settings({'largeFontSize': v.round()});
                     if (mounted) setState(() => _fontDraft = null);
                   },
                 ),
@@ -206,7 +206,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     textAlign: TextAlign.center,
                     textDirection: TextDirection.rtl,
                     style: FadlFonts.scripture(
-                      size: _fontDraft ?? state.quranFontSize,
+                      size: _fontDraft ?? state.largeFontSize,
                     ),
                   ),
                 ),

@@ -34,6 +34,13 @@ Future<void> main() async {
       ], adhan.credit);
     }
     yield const LicenseEntryWithLineBreaks(
+      ['King Fahd Quran Complex font and text'],
+      'خط وبيانات «حفص للأجهزة الذكية» من مجمع الملك فهد لطباعة المصحف '
+      'الشريف، مستخدمة دون تعديل.\nUthmanic Hafs Smart font and data © King '
+      'Fahd Glorious Quran Printing Complex, used unmodified and free of '
+      'charge.\nhttps://qurancomplex.gov.sa',
+    );
+    yield const LicenseEntryWithLineBreaks(
       ['Tajweed colors'],
       'Tajweed annotations by Collin Fair, cpfair/quran-tajweed\n'
       'https://github.com/cpfair/quran-tajweed\n'

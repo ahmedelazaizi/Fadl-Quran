@@ -106,7 +106,7 @@
   `Info.plist`، فلن يظهر السؤال.
 - **Sign-in required:** No، فلا حساب تجريبي للمراجعين.
 - **Content Rights:** نعم يملك الحقوق أو مرخَّص له. خط المصحف (`Al-Madinah` من
-  DigitalKhatt) برخصة OFL، ولا يعتمد على إذن المجمع (انظر
+  DigitalKhatt) برخصة OFL، وخط الوضع الكبير من مجمع الملك فهد بإذنه (انظر
   [`kfgqpc-reply.md`](kfgqpc-reply.md)). تأكد من تراخيص التلاوات.
 - **Notes for Review** (الصق):
 

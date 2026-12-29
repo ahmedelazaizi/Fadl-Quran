@@ -180,7 +180,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get automatic => 'تلقائي';
 
   @override
-  String get mushafFontSize => 'حجم خط المصحف';
+  String get mushafFontSize => 'حجم الخط الكبير';
 
   @override
   String get defaultReciter => 'القارئ الافتراضي';
@@ -624,6 +624,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get medinan => 'مدنية';
+
+  @override
+  String get largeTextMode => 'خط كبير لضعاف النظر';
 
   @override
   String juzName(String name) {

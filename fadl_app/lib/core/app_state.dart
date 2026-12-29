@@ -107,6 +107,11 @@ class AppState extends ChangeNotifier {
   String get dedicatee =>
       (settings['dedicateeName'] as String?) ?? 'فضل سليم محمد صالح';
   double get quranFontSize => ((settings['fontSize'] as num?) ?? 24).toDouble();
+
+  /// Verses reflow at a large size instead of the fixed mushaf page.
+  bool get largeText => settings['largeText'] == true;
+  double get largeFontSize =>
+      ((settings['largeFontSize'] as num?) ?? 36).toDouble();
   String get reciterId =>
       (settings['reciterId'] as String?) ?? 'ar.abdulbasitmurattal';
   String get timezone => (settings['timezone'] as String?) ?? 'Asia/Riyadh';
