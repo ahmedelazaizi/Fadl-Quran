@@ -16,6 +16,7 @@ import '../../core/auto_download.dart';
 import '../../core/format.dart';
 import '../../core/local_user_data.dart';
 import '../../core/madinah_text.dart';
+import '../../widgets/large_ayah_view.dart';
 import '../../core/mushaf_layout.dart';
 import '../../core/offline_tafsir.dart';
 import '../../core/offline_tajweed.dart';
@@ -429,12 +430,14 @@ class _MushafReaderScreenState extends State<MushafReaderScreen>
     _controller.jumpToPage(p - 1);
   }
 
+  /// Resizes the large-text view; the mushaf page sizes itself to the screen.
   Future<void> _changeFont(int delta) async {
     final state = context.read<AppState>();
-    final next = (state.quranFontSize.round() + delta).clamp(18, 32);
-    if (next == state.quranFontSize.round()) return;
+    final size = state.largeFontSize.round();
+    final next = (size + delta).clamp(28, 56);
+    if (next == size) return;
     try {
-      await state.updateSettings({'fontSize': next});
+      await state.updateSettings({'largeFontSize': next});
     } on ApiException catch (e) {
       if (mounted) showToast(context, e.message);
     }
@@ -480,7 +483,9 @@ class _MushafReaderScreenState extends State<MushafReaderScreen>
   @override
   Widget build(BuildContext context) {
     final palette = _Palette.of(_mode);
-    final fontSize = context.watch<AppState>().quranFontSize;
+    final state = context.watch<AppState>();
+    final largeText = state.largeText;
+    final fontSize = largeText ? state.largeFontSize : state.quranFontSize;
     // Notch and system bars; viewPadding keeps the cutout in immersive mode.
     final safe = MediaQuery.viewPaddingOf(context);
     return Scaffold(
@@ -528,20 +533,35 @@ class _MushafReaderScreenState extends State<MushafReaderScreen>
                         }
                         return Directionality(
                           textDirection: TextDirection.rtl,
-                          child: _MushafPage(
-                            data: snap.data!,
-                            palette: palette,
-                            fontSize: fontSize,
-                            colored: _tajweedEnabled && _tajweed.isDownloaded,
-                            tajweed: _tajweed,
-                            scheme: _tajweedScheme,
-                            dark: _mode != ReaderMode.day,
-                            selectedKey: _audioFocus.highlightedKey(
-                              _selectedKey,
-                            ),
-                            onAyahTap: _onAyahTap,
-                            onEmptyTap: _toggleChrome,
-                          ),
+                          child: largeText
+                              ? LargeAyahView(
+                                  data: snap.data!,
+                                  fontSize: fontSize,
+                                  textColor: palette.text,
+                                  pageColor: palette.page,
+                                  mutedColor: palette.muted,
+                                  highlightColor: palette.highlight,
+                                  selectedKey: _audioFocus.highlightedKey(
+                                    _selectedKey,
+                                  ),
+                                  onAyahTap: _onAyahTap,
+                                  onEmptyTap: _toggleChrome,
+                                )
+                              : _MushafPage(
+                                  data: snap.data!,
+                                  palette: palette,
+                                  fontSize: fontSize,
+                                  colored:
+                                      _tajweedEnabled && _tajweed.isDownloaded,
+                                  tajweed: _tajweed,
+                                  scheme: _tajweedScheme,
+                                  dark: _mode != ReaderMode.day,
+                                  selectedKey: _audioFocus.highlightedKey(
+                                    _selectedKey,
+                                  ),
+                                  onAyahTap: _onAyahTap,
+                                  onEmptyTap: _toggleChrome,
+                                ),
                         );
                       },
                     ),
@@ -600,10 +620,14 @@ class _MushafReaderScreenState extends State<MushafReaderScreen>
                                 setState(() => _mode = ReaderMode.night);
                               case 'black':
                                 setState(() => _mode = ReaderMode.black);
+                              case 'large':
+                                context.read<AppState>().updateSettings({
+                                  'largeText': !largeText,
+                                });
                               case 'bigger':
-                                _changeFont(2);
+                                _changeFont(4);
                               case 'smaller':
-                                _changeFont(-2);
+                                _changeFont(-4);
                               case 'jump':
                                 _openJumpSheet();
                               case 'dedicate':
@@ -641,19 +665,27 @@ class _MushafReaderScreenState extends State<MushafReaderScreen>
                             ),
                             const PopupMenuDivider(),
                             _menuItem(
-                              'bigger',
-                              Icons.text_increase_rounded,
-                              AppLocalizations.of(context)!.increaseFont(
-                                _number(context, fontSize.round()),
+                              'large',
+                              Icons.format_size_rounded,
+                              AppLocalizations.of(context)!.largeTextMode,
+                              largeText,
+                            ),
+                            if (largeText) ...[
+                              _menuItem(
+                                'bigger',
+                                Icons.text_increase_rounded,
+                                AppLocalizations.of(context)!.increaseFont(
+                                  _number(context, fontSize.round()),
+                                ),
+                                false,
                               ),
-                              false,
-                            ),
-                            _menuItem(
-                              'smaller',
-                              Icons.text_decrease_rounded,
-                              AppLocalizations.of(context)!.decreaseFont,
-                              false,
-                            ),
+                              _menuItem(
+                                'smaller',
+                                Icons.text_decrease_rounded,
+                                AppLocalizations.of(context)!.decreaseFont,
+                                false,
+                              ),
+                            ],
                             const PopupMenuDivider(),
                             if (_tajweed.isDownloaded)
                               _menuItem(
@@ -1411,7 +1443,6 @@ class _MushafPageState extends State<_MushafPage> {
             lines: snapshot.data!.lines(widget.data['page'] as int),
             data: widget.data,
             palette: widget.palette,
-            fontSize: widget.fontSize,
             colored: widget.colored,
             tajweed: widget.tajweed,
             scheme: widget.scheme,
@@ -1602,14 +1633,15 @@ class _MushafPageState extends State<_MushafPage> {
 }
 
 class _LinePage extends StatelessWidget {
-  /// Natural width of each mushaf line's words, by font size.
-  static final _naturalWidths = Expando<Map<double, double>>();
+  /// Width of each line's words at [_measureSize]; text scales linearly.
+  static final _widths = Expando<double>();
+  static const _measureSize = 100.0;
+  static const _wordGap = 4.0;
 
   const _LinePage({
     required this.lines,
     required this.data,
     required this.palette,
-    required this.fontSize,
     required this.colored,
     required this.tajweed,
     required this.scheme,
@@ -1622,7 +1654,6 @@ class _LinePage extends StatelessWidget {
   final List<MushafLine> lines;
   final Map<String, dynamic> data;
   final _Palette palette;
-  final double fontSize;
   final bool colored;
   final OfflineTajweed tajweed;
   final TajweedScheme scheme;
@@ -1717,40 +1748,69 @@ class _LinePage extends StatelessWidget {
     );
   }
 
+  /// The theme's letter spacing would not scale with the size, nor be measured.
+  static TextStyle _lineStyle(double size) => FadlFonts.mushaf(
+    size: size,
+    height: 1.85,
+  ).copyWith(letterSpacing: 0, wordSpacing: 0);
+
+  double _widthAtMeasureSize(MushafLine line) => _widths[line] ??= () {
+    final style = _lineStyle(_measureSize);
+    final painter = TextPainter(textDirection: TextDirection.rtl);
+    var width = 0.0;
+    for (final token in line.tokens) {
+      if (token.isEnd) {
+        width += AyahMarker.widthFor(_measureSize);
+        continue;
+      }
+      painter.text = TextSpan(text: madinahText(token.text!), style: style);
+      painter.layout();
+      width += painter.width;
+    }
+    painter.dispose();
+    return width;
+  }();
+
+  static double _gaps(MushafLine line) =>
+      math.max(0, line.tokens.length - 1) * _wordGap;
+
+  /// One size for the whole page: the largest at which its longest line fits
+  /// [width] and a line still fits its [height].
+  double _pageTextSize(double height, double width) {
+    var size = height * 0.52;
+    for (final line in lines) {
+      if (line.surahId != null || line.isBasmala || line.tokens.isEmpty) {
+        continue;
+      }
+      final fit =
+          (width - _gaps(line)) / _widthAtMeasureSize(line) * _measureSize;
+      size = math.min(size, fit);
+    }
+    return math.max(size, 8);
+  }
+
   Widget _textLine(
     MushafLine line,
     double height,
     double width,
+    double size,
     Map<String, Map<String, dynamic>> ayahs,
     Map<int, Map<String, dynamic>> surahs,
     Map<MushafToken, List<TextSpan>> colors,
   ) {
     if (line.tokens.isEmpty) return SizedBox(height: height, width: width);
-    final size = (height * 0.45 + (fontSize - 24) * 0.5).clamp(15.0, 48.0);
-    final style = FadlFonts.mushaf(size: size, height: 1.85);
+    final style = _lineStyle(size);
     final words = [
       for (final token in line.tokens)
         _word(token, style, ayahs, surahs, colors),
     ];
-    // Measuring every word costs ~150 text layouts a page; lines are
-    // immutable, so each is measured once per font size.
-    final naturalWidth = (_naturalWidths[line] ??= {})[size] ??= () {
-      final painter = TextPainter(textDirection: TextDirection.rtl);
-      var width = 0.0;
-      for (final token in line.tokens) {
-        if (token.isEnd) {
-          width += AyahMarker.widthFor(size);
-          continue;
-        }
-        painter.text = TextSpan(text: madinahText(token.text!), style: style);
-        painter.layout();
-        width += painter.width;
-      }
-      painter.dispose();
-      return width;
-    }();
-    final wordGap = math.max(0, line.tokens.length - 1) * 4;
-    final rowWidth = naturalWidth + wordGap;
+    final natural =
+        _widthAtMeasureSize(line) * size / _measureSize + _gaps(line);
+    // Full lines are justified to the page like the printed mushaf; short
+    // ones, such as the end of a surah, stay centred.
+    final rowWidth = natural >= width * 0.7
+        ? math.max(width, natural)
+        : natural;
     return SizedBox(
       height: height,
       width: width,
@@ -1773,6 +1833,7 @@ class _LinePage extends StatelessWidget {
     MushafLine line,
     double height,
     double width,
+    double size,
     Map<String, Map<String, dynamic>> ayahs,
     Map<int, Map<String, dynamic>> surahs,
     Map<MushafToken, List<TextSpan>> colors,
@@ -1807,7 +1868,7 @@ class _LinePage extends StatelessWidget {
         ),
       );
     }
-    return _textLine(line, height, width, ayahs, surahs, colors);
+    return _textLine(line, height, width, size, ayahs, surahs, colors);
   }
 
   @override
@@ -1821,56 +1882,66 @@ class _LinePage extends StatelessWidget {
         surah['id'] as int: surah,
     };
     final colors = _coloredWords();
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final height = (constraints.maxHeight - 30) / 15;
-        final width = constraints.maxWidth - 20;
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onEmptyTap,
-          child: CustomPaint(
-            foregroundPainter: PageBorderPainter(gold: FadlColors.gold),
-            child: Container(
-              color: palette.page,
-              padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
-              child: Column(
-                children: [
-                  for (final line in lines)
-                    _slot(line, height, width, ayahs, surahs, colors),
-                  Expanded(
-                    child: Row(
-                      children: [
-                        Text(
-                          AppLocalizations.of(context)!.juzName(
-                            Localizations.localeOf(context).languageCode == 'ar'
-                                ? juzNamesAr[(data['juz'] as int) - 1]
-                                : _number(context, data['juz']),
+    // The page is sized from the screen: every line already spans its width.
+    // The system font size would draw words wider than they were measured
+    // and push them off the page; larger text has its own reading view.
+    return MediaQuery.withNoTextScaling(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final height = (constraints.maxHeight - 30) / 15;
+          final width = constraints.maxWidth - 20;
+          final size = _pageTextSize(height, width);
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onEmptyTap,
+            child: CustomPaint(
+              foregroundPainter: PageBorderPainter(gold: FadlColors.gold),
+              child: Container(
+                color: palette.page,
+                padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
+                child: Column(
+                  children: [
+                    for (final line in lines)
+                      _slot(line, height, width, size, ayahs, surahs, colors),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Text(
+                            AppLocalizations.of(context)!.juzName(
+                              Localizations.localeOf(context).languageCode ==
+                                      'ar'
+                                  ? juzNamesAr[(data['juz'] as int) - 1]
+                                  : _number(context, data['juz']),
+                            ),
+                            style: FadlFonts.ui(size: 11, color: palette.muted),
                           ),
-                          style: FadlFonts.ui(size: 11, color: palette.muted),
-                        ),
-                        const Spacer(),
-                        PageNumberBadge(
-                          label: _number(context, data['page']),
-                          gold: FadlColors.gold,
-                          fill: palette.page,
-                          style: FadlFonts.ui(size: 13, color: palette.accent),
-                        ),
-                        const Spacer(),
-                        Text(
-                          AppLocalizations.of(
-                            context,
-                          )!.surahName(surahs.values.last['nameAr'] as String),
-                          style: FadlFonts.ui(size: 11, color: palette.muted),
-                        ),
-                      ],
+                          const Spacer(),
+                          PageNumberBadge(
+                            label: _number(context, data['page']),
+                            gold: FadlColors.gold,
+                            fill: palette.page,
+                            style: FadlFonts.ui(
+                              size: 13,
+                              color: palette.accent,
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            AppLocalizations.of(context)!.surahName(
+                              surahs.values.last['nameAr'] as String,
+                            ),
+                            style: FadlFonts.ui(size: 11, color: palette.muted),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }

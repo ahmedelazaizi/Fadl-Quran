@@ -2,7 +2,7 @@ name: fadl
 description: "Fadl - Quran, prayer and athkar"
 publish_to: 'none'
 
-version: 1.0.8+9
+version: 1.0.9+10
 
 environment:
   sdk: ^3.11.0
@@ -42,6 +42,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/quran/
+    - assets/kfgqpc/hafs_smart_v8.json
     - assets/athkar/
     - assets/fonts/AmiriQuran-OFL.txt
     - assets/fonts/Tajawal-OFL.txt
@@ -68,6 +69,9 @@ flutter:
     - family: NotoNaskhArabic
       fonts:
         - asset: assets/fonts/NotoNaskhArabic.ttf
+    - family: KfgqpcHafs
+      fonts:
+        - asset: assets/kfgqpc/HafsSmart_08.ttf
     - family: AlMadinah
       fonts:
         - asset: assets/fonts/Al-Madinah.ttf
