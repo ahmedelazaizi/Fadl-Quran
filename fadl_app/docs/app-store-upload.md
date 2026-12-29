@@ -105,8 +105,9 @@
 - **Export compliance:** مضبوط مسبقًا `ITSAppUsesNonExemptEncryption = NO` في
   `Info.plist`، فلن يظهر السؤال.
 - **Sign-in required:** No، فلا حساب تجريبي للمراجعين.
-- **Content Rights:** نعم يملك الحقوق أو مرخَّص له (تأكد من تراخيص التلاوات
-  والخط، وانظر `kfgqpc-permission-letter.md`).
+- **Content Rights:** نعم يملك الحقوق أو مرخَّص له. خط المصحف (`Al-Madinah` من
+  DigitalKhatt) برخصة OFL، ولا يعتمد على إذن المجمع (انظر
+  [`kfgqpc-reply.md`](kfgqpc-reply.md)). تأكد من تراخيص التلاوات.
 - **Notes for Review** (الصق):
 
 ```
