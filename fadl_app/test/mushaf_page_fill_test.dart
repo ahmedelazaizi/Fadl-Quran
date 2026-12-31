@@ -100,8 +100,8 @@ void main() {
     (12, 15, <int>{}),
     (106, 13, <int>{}),
     (205, 15, <int>{}),
-    (603, 9, <int>{}),
-    (604, 9, {7, 8}),
+    (603, 9, {5}),
+    (604, 9, {8}),
   ]) {
     testWidgets('page $page fills its width, short closings centred', (
       tester,
@@ -125,7 +125,7 @@ void main() {
             closeTo(phone.width - margin, 0.5),
             reason: reason,
           );
-          // The letters stretch to fill the line, not the spaces.
+          // No hole between two words.
           expect(line.gap, lessThan(30), reason: reason);
         }
       }
