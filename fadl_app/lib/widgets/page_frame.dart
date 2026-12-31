@@ -64,13 +64,14 @@ class PageNumberBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: size * 1.7,
+      // Room for a three-digit number between the two stars.
+      width: size * 3,
       height: size,
       child: CustomPaint(
         painter: _BadgePainter(gold: gold, fill: fill),
         child: Center(
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: size * 0.4),
+            padding: EdgeInsets.symmetric(horizontal: size),
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(label, style: style, maxLines: 1),
