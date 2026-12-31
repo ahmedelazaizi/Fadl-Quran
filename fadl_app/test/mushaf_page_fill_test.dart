@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:fadl/core/app_state.dart';
@@ -48,15 +49,28 @@ Future<void> openPage(WidgetTester tester, int page, Size size) async {
   }
 }
 
-/// The extent of each text line on the open page, top to bottom.
-List<({double left, double right, double centre})> lineExtents(
+/// Each text line on the open page, top to bottom: where its words start and
+/// end, its middle, and the widest space between two of its words.
+List<({double left, double right, double centre, double gap})> lineExtents(
   WidgetTester tester,
 ) => [
   for (final row in find.byType(Row).evaluate())
     if ((row.widget as Row).mainAxisAlignment == MainAxisAlignment.spaceBetween)
       () {
-        final rect = tester.getRect(find.byWidget(row.widget));
-        return (left: rect.left, right: rect.right, centre: rect.center.dy);
+        final words = [
+          for (final word in (row.widget as Row).children)
+            tester.getRect(find.byWidget(word)),
+        ];
+        var gap = 0.0;
+        for (var i = 1; i < words.length; i++) {
+          gap = math.max(gap, words[i - 1].left - words[i].right);
+        }
+        return (
+          left: words.last.left,
+          right: words.first.right,
+          centre: words.first.center.dy,
+          gap: gap,
+        );
       }(),
 ];
 
@@ -78,13 +92,15 @@ void main() {
   const phone = Size(392, 858);
   const margin = 10.0;
 
-  // Short closing lines that stay centred, counted from the page's last line.
+  // The last set holds the closing lines that stay centred, by index.
   for (final (page, lineCount, centred) in const [
-    (1, 7, {5, 6}),
+    (1, 7, {6}),
     (2, 6, {5}),
     (5, 15, <int>{}),
     (12, 15, <int>{}),
     (106, 13, <int>{}),
+    (205, 15, <int>{}),
+    (603, 9, <int>{}),
     (604, 9, {7, 8}),
   ]) {
     testWidgets('page $page fills its width, short closings centred', (
@@ -109,6 +125,8 @@ void main() {
             closeTo(phone.width - margin, 0.5),
             reason: reason,
           );
+          // The letters stretch to fill the line, not the spaces.
+          expect(line.gap, lessThan(30), reason: reason);
         }
       }
     });

@@ -1633,18 +1633,37 @@ class _MushafPageState extends State<_MushafPage> {
 }
 
 class _LinePage extends StatelessWidget {
-  /// Width of each line's words at [_measureSize]; text scales linearly.
-  static final _widths = Expando<double>();
+  /// Width of each line's words at [_measureSize], unstretched and at
+  /// [_maxStretch]; both the size and the stretch act on it linearly.
+  static final _widths = Expando<({double natural, double stretched})>();
   static const _measureSize = 100.0;
   static const _wordGap = 4.0;
 
   /// Largest text size, as a share of the line height, at which the marks of
-  /// one line stay clear of the next: the spacing the font was designed for.
-  static const _sizeToLine = 0.56;
+  /// one line stay clear of the next. A few pages have a deep letter
+  /// right above a tall mark and need more room.
+  static const _sizeToLine = 0.54;
+  static const _tightPages = {
+    106: 0.52,
+    145: 0.52,
+    191: 0.52,
+    237: 0.52,
+    423: 0.5,
+    497: 0.52,
+    524: 0.48,
+  };
 
-  /// A surah's closing line stays centred when it is shorter than this share
-  /// of the longest line on its page.
-  static const _shortLine = 0.65;
+  /// The font's own elongation of joined letters, the way the printed mushaf
+  /// fills a line. It changes the drawn shapes only, never the text.
+  static const _stretchFeature = 'cv02';
+  static const _maxStretch = 12;
+
+  /// The space between words, in text sizes, that lines are stretched to.
+  static const _wordSpace = 0.3;
+
+  /// A surah's closing line stays centred when, fully stretched, its words
+  /// would still stand further apart than this, in text sizes.
+  static const _widestSpace = 1.4;
 
   /// Widest the lines spread, as a multiple of the page's longest line, so a
   /// tablet on its side does not pull the words far apart.
@@ -1761,29 +1780,60 @@ class _LinePage extends StatelessWidget {
   }
 
   /// The theme's letter spacing would not scale with the size, nor be measured.
-  static TextStyle _lineStyle(double size, {double lineHeight = 1.85}) =>
-      FadlFonts.mushaf(
-        size: size,
-        height: lineHeight,
-      ).copyWith(letterSpacing: 0, wordSpacing: 0);
+  static TextStyle _lineStyle(
+    double size, {
+    double lineHeight = 1.85,
+    int stretch = 0,
+  }) => FadlFonts.mushaf(size: size, height: lineHeight).copyWith(
+    letterSpacing: 0,
+    wordSpacing: 0,
+    fontFeatures: [if (stretch > 0) FontFeature(_stretchFeature, stretch)],
+  );
 
-  double _widthAtMeasureSize(MushafLine line) => _widths[line] ??= () {
-    final style = _lineStyle(_measureSize);
-    final painter = TextPainter(textDirection: TextDirection.rtl);
-    var width = 0.0;
-    for (final token in line.tokens) {
-      if (token.isEnd) {
-        width += AyahMarker.widthFor(_measureSize);
-        continue;
-      }
-      painter.text = TextSpan(text: madinahText(token.text!), style: style);
-      painter.layout();
-      width += painter.width;
-    }
-    painter.dispose();
-    return width;
-  }();
+  static ({double natural, double stretched}) _measured(MushafLine line) =>
+      _widths[line] ??= () {
+        final painter = TextPainter(textDirection: TextDirection.rtl);
+        double measure(int stretch) {
+          final style = _lineStyle(_measureSize, stretch: stretch);
+          var width = 0.0;
+          for (final token in line.tokens) {
+            if (token.isEnd) {
+              width += AyahMarker.widthFor(_measureSize);
+              continue;
+            }
+            painter.text = TextSpan(
+              text: madinahText(token.text!),
+              style: style,
+            );
+            painter.layout();
+            width += painter.width;
+          }
+          return width;
+        }
 
+        final widths = (natural: measure(0), stretched: measure(_maxStretch));
+        painter.dispose();
+        return widths;
+      }();
+
+  static double _widthAtMeasureSize(MushafLine line) => _measured(line).natural;
+
+  /// How far to stretch the letters of [line] so that it fills [width] with
+  /// even spaces between its words.
+  static int _stretchFor(MushafLine line, double size, double width) {
+    final (:natural, :stretched) = _measured(line);
+    if (stretched <= natural) return 0;
+    final target = width / size * _measureSize - _spaces(line);
+    return ((target - natural) / (stretched - natural) * _maxStretch)
+        .round()
+        .clamp(0, _maxStretch);
+  }
+
+  /// The spaces between the words of [line] at [_measureSize].
+  static double _spaces(MushafLine line) =>
+      math.max(0, line.tokens.length - 1) * _wordSpace * _measureSize;
+
+  /// The least room between the words, in logical pixels, when sizing a page.
   static double _gaps(MushafLine line) =>
       math.max(0, line.tokens.length - 1) * _wordGap;
 
@@ -1805,7 +1855,7 @@ class _LinePage extends StatelessWidget {
   /// One size for the whole page: the largest at which its longest line fits
   /// [width] and neighbouring lines, [height] apart, stay clear of each other.
   double _pageTextSize(double height, double width) {
-    var size = height * _sizeToLine;
+    var size = height * (_tightPages[data['page']] ?? _sizeToLine);
     for (final line in _textLines) {
       final fit =
           (width - _gaps(line)) / _widthAtMeasureSize(line) * _measureSize;
@@ -1814,11 +1864,16 @@ class _LinePage extends StatelessWidget {
     return math.max(size, 8);
   }
 
-  /// Lines left centred instead of spread over the page: the short ones that
-  /// close a surah or an opening page, as in the printed mushaf. Every other
-  /// line is justified.
+  /// Lines left centred instead of spread over the page: the few that close a
+  /// surah or an opening page with too few words to fill it, as in the printed
+  /// mushaf. Every other line is justified.
   Set<MushafLine> _centredLines(Map<int, Map<String, dynamic>> surahs) {
-    final longest = _textLines.map(_widthAtMeasureSize).fold(0.0, math.max);
+    final longest = _textLines
+        .map((line) => _widthAtMeasureSize(line) + _spaces(line))
+        .fold(0.0, math.max);
+    bool tooShort(MushafLine line) =>
+        longest - _measured(line).stretched >
+        _spaces(line) / _wordSpace * _widestSpace;
     final centred = <MushafLine>{};
     var closing = _isOpeningPage;
     for (final line in _printedLines.reversed) {
@@ -1831,7 +1886,7 @@ class _LinePage extends StatelessWidget {
       closing =
           (closing ||
               (last.isEnd && number == surahs[surahId]!['ayahCount'])) &&
-          _widthAtMeasureSize(line) < longest * _shortLine;
+          tooShort(line);
       if (closing) centred.add(line);
     }
     return centred;
@@ -1847,15 +1902,23 @@ class _LinePage extends StatelessWidget {
     Map<int, Map<String, dynamic>> surahs,
     Map<MushafToken, List<TextSpan>> colors,
   ) {
-    final style = _lineStyle(size, lineHeight: height / size);
+    final justified = !centred.contains(line);
+    final stretch = justified ? _stretchFor(line, size, width) : 0;
+    // Text boxes round up to whole pixels; one taller than its slot would be
+    // scaled down and leave the line short of the edges.
+    final style = _lineStyle(
+      size,
+      lineHeight: (height - 1) / size,
+      stretch: stretch,
+    );
     final words = [
       for (final token in line.tokens)
         _word(token, style, ayahs, surahs, colors),
     ];
+    // At the smallest text size a line can be wider than a narrow page; it is
+    // then scaled down as a whole.
     final natural = _naturalWidth(line, size);
-    final rowWidth = centred.contains(line)
-        ? natural
-        : math.max(width, natural);
+    final rowWidth = justified ? math.max(width, natural) : natural;
     return SizedBox(
       height: height,
       width: width,
