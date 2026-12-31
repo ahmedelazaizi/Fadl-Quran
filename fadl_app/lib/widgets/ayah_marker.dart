@@ -32,6 +32,13 @@ class AyahMarker extends StatelessWidget {
   /// Width of a marker beside text of [fontSize].
   static double widthFor(double fontSize) => fontSize * 1.35;
 
+  /// Line height at which the digits' ink is centred in the text box, when
+  /// the leading is shared out proportionally: the mushaf font puts the
+  /// baseline 2/3 of the way down a line and centres its digits 0.152 em
+  /// above it, and 0.912 × (2/3 − 1/2) = 0.152. The theme's even leading
+  /// would leave them near the bottom of the rosette at any line height.
+  static const _digitLineHeight = 0.912;
+
   static const _digits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 
   static String digits(int n) =>
@@ -53,11 +60,14 @@ class AyahMarker extends StatelessWidget {
               digits(number),
               textDirection: TextDirection.rtl,
               // The digits come from the mushaf font: Amiri Quran has none.
-              style: FadlFonts.mushaf(
-                size: d * 0.62,
-                color: numberColor,
-                height: 1.1,
-              ),
+              style:
+                  FadlFonts.mushaf(
+                    size: d * 0.545,
+                    color: numberColor,
+                    height: _digitLineHeight,
+                  ).copyWith(
+                    leadingDistribution: TextLeadingDistribution.proportional,
+                  ),
             ),
           ),
         ),

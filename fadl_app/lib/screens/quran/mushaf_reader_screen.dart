@@ -1638,6 +1638,18 @@ class _LinePage extends StatelessWidget {
   static const _measureSize = 100.0;
   static const _wordGap = 4.0;
 
+  /// Largest text size, as a share of the line height, at which the marks of
+  /// one line stay clear of the next: the spacing the font was designed for.
+  static const _sizeToLine = 0.56;
+
+  /// A surah's closing line stays centred when it is shorter than this share
+  /// of the longest line on its page.
+  static const _shortLine = 0.65;
+
+  /// Widest the lines spread, as a multiple of the page's longest line, so a
+  /// tablet on its side does not pull the words far apart.
+  static const _maxSpread = 1.5;
+
   const _LinePage({
     required this.lines,
     required this.data,
@@ -1749,10 +1761,11 @@ class _LinePage extends StatelessWidget {
   }
 
   /// The theme's letter spacing would not scale with the size, nor be measured.
-  static TextStyle _lineStyle(double size) => FadlFonts.mushaf(
-    size: size,
-    height: 1.85,
-  ).copyWith(letterSpacing: 0, wordSpacing: 0);
+  static TextStyle _lineStyle(double size, {double lineHeight = 1.85}) =>
+      FadlFonts.mushaf(
+        size: size,
+        height: lineHeight,
+      ).copyWith(letterSpacing: 0, wordSpacing: 0);
 
   double _widthAtMeasureSize(MushafLine line) => _widths[line] ??= () {
     final style = _lineStyle(_measureSize);
@@ -1774,14 +1787,26 @@ class _LinePage extends StatelessWidget {
   static double _gaps(MushafLine line) =>
       math.max(0, line.tokens.length - 1) * _wordGap;
 
+  double _naturalWidth(MushafLine line, double size) =>
+      _widthAtMeasureSize(line) * size / _measureSize + _gaps(line);
+
+  Iterable<MushafLine> get _textLines =>
+      lines.where((line) => line.tokens.isNotEmpty);
+
+  /// The lines that carry something. Pages 1 and 2 leave the rest blank.
+  List<MushafLine> get _printedLines => [
+    for (final line in lines)
+      if (line.surahId != null || line.isBasmala || line.tokens.isNotEmpty)
+        line,
+  ];
+
+  bool get _isOpeningPage => _printedLines.length < lines.length;
+
   /// One size for the whole page: the largest at which its longest line fits
-  /// [width] and a line still fits its [height].
+  /// [width] and neighbouring lines, [height] apart, stay clear of each other.
   double _pageTextSize(double height, double width) {
-    var size = height * 0.52;
-    for (final line in lines) {
-      if (line.surahId != null || line.isBasmala || line.tokens.isEmpty) {
-        continue;
-      }
+    var size = height * _sizeToLine;
+    for (final line in _textLines) {
       final fit =
           (width - _gaps(line)) / _widthAtMeasureSize(line) * _measureSize;
       size = math.min(size, fit);
@@ -1789,28 +1814,48 @@ class _LinePage extends StatelessWidget {
     return math.max(size, 8);
   }
 
+  /// Lines left centred instead of spread over the page: the short ones that
+  /// close a surah or an opening page, as in the printed mushaf. Every other
+  /// line is justified.
+  Set<MushafLine> _centredLines(Map<int, Map<String, dynamic>> surahs) {
+    final longest = _textLines.map(_widthAtMeasureSize).fold(0.0, math.max);
+    final centred = <MushafLine>{};
+    var closing = _isOpeningPage;
+    for (final line in _printedLines.reversed) {
+      if (line.tokens.isEmpty) {
+        closing = false;
+        continue;
+      }
+      final last = line.tokens.last;
+      final [surahId, number] = last.ayahKey.split(':').map(int.parse).toList();
+      closing =
+          (closing ||
+              (last.isEnd && number == surahs[surahId]!['ayahCount'])) &&
+          _widthAtMeasureSize(line) < longest * _shortLine;
+      if (closing) centred.add(line);
+    }
+    return centred;
+  }
+
   Widget _textLine(
     MushafLine line,
     double height,
     double width,
     double size,
+    Set<MushafLine> centred,
     Map<String, Map<String, dynamic>> ayahs,
     Map<int, Map<String, dynamic>> surahs,
     Map<MushafToken, List<TextSpan>> colors,
   ) {
-    if (line.tokens.isEmpty) return SizedBox(height: height, width: width);
-    final style = _lineStyle(size);
+    final style = _lineStyle(size, lineHeight: height / size);
     final words = [
       for (final token in line.tokens)
         _word(token, style, ayahs, surahs, colors),
     ];
-    final natural =
-        _widthAtMeasureSize(line) * size / _measureSize + _gaps(line);
-    // Full lines are justified to the page like the printed mushaf; short
-    // ones, such as the end of a surah, stay centred.
-    final rowWidth = natural >= width * 0.7
-        ? math.max(width, natural)
-        : natural;
+    final natural = _naturalWidth(line, size);
+    final rowWidth = centred.contains(line)
+        ? natural
+        : math.max(width, natural);
     return SizedBox(
       height: height,
       width: width,
@@ -1834,6 +1879,7 @@ class _LinePage extends StatelessWidget {
     double height,
     double width,
     double size,
+    Set<MushafLine> centred,
     Map<String, Map<String, dynamic>> ayahs,
     Map<int, Map<String, dynamic>> surahs,
     Map<MushafToken, List<TextSpan>> colors,
@@ -1868,7 +1914,7 @@ class _LinePage extends StatelessWidget {
         ),
       );
     }
-    return _textLine(line, height, width, size, ayahs, surahs, colors);
+    return _textLine(line, height, width, size, centred, ayahs, surahs, colors);
   }
 
   @override
@@ -1882,15 +1928,25 @@ class _LinePage extends StatelessWidget {
         surah['id'] as int: surah,
     };
     final colors = _coloredWords();
+    final centred = _centredLines(surahs);
     // The page is sized from the screen: every line already spans its width.
     // The system font size would draw words wider than they were measured
     // and push them off the page; larger text has its own reading view.
     return MediaQuery.withNoTextScaling(
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final height = (constraints.maxHeight - 30) / 15;
+          final body = constraints.maxHeight - 30;
           final width = constraints.maxWidth - 20;
+          final slot = body / lines.length;
+          final headings = _printedLines.length - _textLines.length;
+          // On the opening pages the few lines share the space of the blank
+          // ones; on the others this is the same slot as a heading's.
+          final height = (body - slot * headings) / _textLines.length;
           final size = _pageTextSize(height, width);
+          final longest = _textLines
+              .map((line) => _naturalWidth(line, size))
+              .reduce(math.max);
+          final lineWidth = math.min(width, longest * _maxSpread);
           return GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: onEmptyTap,
@@ -1901,8 +1957,17 @@ class _LinePage extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
                 child: Column(
                   children: [
-                    for (final line in lines)
-                      _slot(line, height, width, size, ayahs, surahs, colors),
+                    for (final line in _printedLines)
+                      _slot(
+                        line,
+                        line.tokens.isEmpty ? slot : height,
+                        lineWidth,
+                        size,
+                        centred,
+                        ayahs,
+                        surahs,
+                        colors,
+                      ),
                     Expanded(
                       child: Row(
                         children: [
