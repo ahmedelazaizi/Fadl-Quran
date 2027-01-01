@@ -3,6 +3,12 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/madinah_text.dart';
+import '../core/offline_tajweed.dart';
+import '../core/tajweed_schemes.dart';
+import '../core/theme.dart';
+import 'common.dart';
+
 /// Ayah text of the King Fahd Complex "Hafs Smart" data, by "surah:ayah".
 /// The file and its font are the Complex's, unmodified (assets/kfgqpc/read.me
 /// states they are meant for verse-level display, not the printed page).
@@ -34,6 +40,9 @@ class LargeAyahView extends StatelessWidget {
     required this.selectedKey,
     required this.onAyahTap,
     required this.onEmptyTap,
+    this.tajweed,
+    this.scheme = TajweedScheme.simple,
+    this.dark = false,
   });
 
   final Map<String, dynamic> data;
@@ -45,6 +54,34 @@ class LargeAyahView extends StatelessWidget {
   final String? selectedKey;
   final void Function(Map<String, dynamic>, String) onAyahTap;
   final VoidCallback onEmptyTap;
+
+  /// The tajweed pieces of an ayah, when colours are on. Their positions are
+  /// marked on the mushaf page's text, not the Complex's, so a coloured ayah is
+  /// drawn with that text and its font.
+  final List<TajweedPiece>? Function(String key)? tajweed;
+  final TajweedScheme scheme;
+  final bool dark;
+
+  /// One span to a letter, encoded for the mushaf font, each in its rule's colour.
+  List<TextSpan> _colored(List<TajweedPiece> pieces) {
+    final rules = [
+      for (final piece in pieces)
+        for (var i = 0; i < piece.text.runes.length; i++) piece.rule,
+    ];
+    var offset = 0;
+    final spans = <TextSpan>[];
+    for (final unit in madinahUnits(pieces.map((p) => p.text).join())) {
+      final color = scheme.colorFor(rules[offset], dark: dark);
+      offset += unit.sourceRunes;
+      spans.add(
+        TextSpan(
+          text: unit.text,
+          style: color == null ? null : TextStyle(color: color),
+        ),
+      );
+    }
+    return spans;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -59,6 +96,38 @@ class LargeAyahView extends StatelessWidget {
       height: 1.9,
       color: textColor,
     );
+    final coloredStyle = FadlFonts.mushaf(
+      size: fontSize,
+      color: textColor,
+      height: 2.1,
+    );
+    Widget verse(String key, String complexText, {int? number}) {
+      final pieces = tajweed?.call(key);
+      if (pieces == null) {
+        return Text(
+          complexText,
+          textAlign: TextAlign.center,
+          textDirection: TextDirection.rtl,
+          style: style,
+        );
+      }
+      return Text.rich(
+        TextSpan(
+          children: [
+            ..._colored(pieces),
+            if (number != null)
+              TextSpan(
+                text: ' ${ayahMarker(number)}',
+                style: const TextStyle(color: FadlColors.gold),
+              ),
+          ],
+        ),
+        textAlign: TextAlign.center,
+        textDirection: TextDirection.rtl,
+        style: coloredStyle,
+      );
+    }
+
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onEmptyTap,
@@ -83,15 +152,13 @@ class LargeAyahView extends StatelessWidget {
                     ),
                     // Al-Fatihah numbers it as an ayah; At-Tawbah has none.
                     if (ayah['surahId'] != 1 && ayah['surahId'] != 9)
-                      Text(
-                        // 1:1 is the basmala; drop its ayah number.
+                      // 1:1 is the basmala; drop its ayah number.
+                      verse(
+                        '1:1',
                         text['1:1']!.substring(
                           0,
                           text['1:1']!.lastIndexOf(' '),
                         ),
-                        textAlign: TextAlign.center,
-                        textDirection: TextDirection.rtl,
-                        style: style,
                       ),
                   ],
                   GestureDetector(
@@ -100,17 +167,18 @@ class LargeAyahView extends StatelessWidget {
                       color: ayah['key'] == selectedKey
                           ? highlightColor
                           : Colors.transparent,
-                      child: Text(
+                      child: verse(
+                        ayah['key'] as String,
                         text[ayah['key']]!,
-                        textAlign: TextAlign.center,
-                        textDirection: TextDirection.rtl,
-                        style: style,
+                        number: ayah['number'] as int,
                       ),
                     ),
                   ),
                 ],
                 Text(
-                  'الخط: مجمع الملك فهد لطباعة المصحف الشريف',
+                  tajweed == null
+                      ? 'الخط: مجمع الملك فهد لطباعة المصحف الشريف'
+                      : 'التجويد: $tajweedSource',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 12, color: mutedColor),
                 ),
