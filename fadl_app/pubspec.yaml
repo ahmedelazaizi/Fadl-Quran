@@ -2,7 +2,7 @@ name: fadl
 description: "Fadl - Quran, prayer and athkar"
 publish_to: 'none'
 
-version: 1.0.11+12
+version: 1.0.12+13
 
 environment:
   sdk: ^3.11.0

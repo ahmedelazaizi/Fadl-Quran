@@ -104,8 +104,10 @@ class AppState extends ChangeNotifier {
 
   bool get hasLocation =>
       settings['latitude'] != null && settings['longitude'] != null;
-  String get dedicatee =>
-      (settings['dedicateeName'] as String?) ?? 'فضل سليم محمد صالح';
+
+  /// The app is a sadaqa for this person, so the name is fixed; a name saved
+  /// by an older version is ignored.
+  String get dedicatee => 'فضل سليم محمد صالح';
   double get quranFontSize => ((settings['fontSize'] as num?) ?? 24).toDouble();
 
   /// Verses reflow at a large size instead of the fixed mushaf page.
@@ -133,7 +135,6 @@ class AppState extends ChangeNotifier {
       'theme': 'light',
       'fontSize': 24,
       'reciterId': 'ar.abdulbasitmurattal',
-      'dedicateeName': 'فضل سليم محمد صالح',
       'continuousPlay': true,
       'timezone': tz,
       ..._readLocal(prefs, _settingsKey),
@@ -233,7 +234,6 @@ class AppState extends ChangeNotifier {
           ...settings,
           ...Map<String, dynamic>.from(me['settings'] as Map),
         };
-        settings['dedicateeName'] ??= 'فضل سليم محمد صالح';
         await prefs.setString(_settingsKey, jsonEncode(settings));
         refreshPrayerWidget();
       }
@@ -251,10 +251,6 @@ class AppState extends ChangeNotifier {
       }
       error = null;
       notifyListeners();
-      if (_settingsRevision == settingsRevision &&
-          (me['settings'] as Map)['dedicateeName'] == null) {
-        await updateSettings({'dedicateeName': 'فضل سليم محمد صالح'});
-      }
     } on ApiException catch (e) {
       error = e.message;
       notifyListeners();

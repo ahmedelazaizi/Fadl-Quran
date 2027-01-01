@@ -30,6 +30,17 @@ void main() {
     },
   );
 
+  test('a dedicatee saved by an older version is ignored', () async {
+    SharedPreferences.setMockInitialValues({});
+    final first = AppState();
+    await first.load();
+    await first.updateSettings({'dedicateeName': 'اسم آخر'});
+
+    final restored = AppState();
+    await restored.load();
+    expect(restored.dedicatee, 'فضل سليم محمد صالح');
+  });
+
   test('offline settings and notifications survive a new state', () async {
     final first = AppState();
     await first.load();
