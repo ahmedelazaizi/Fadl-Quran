@@ -18,7 +18,6 @@ import '../widgets/common.dart';
 import '../widgets/location_picker.dart';
 import 'prayer/prayer_settings_sheets.dart';
 import 'library_screen.dart';
-import '../widgets/text_dialog.dart';
 
 String _uiNum(BuildContext context, Object number) =>
     Localizations.localeOf(context).languageCode == 'en'
@@ -114,7 +113,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
         children: [
-          _ProfileCard(dedicatee: state.dedicatee, onEdit: _editDedicatee),
+          _ProfileCard(dedicatee: state.dedicatee),
           SettingRow(
             icon: Icons.language_rounded,
             title: l.language,
@@ -666,36 +665,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Future<void> _editDedicatee() async {
-    final name = await showTextDialog<String>(
-      context: context,
-      initialTexts: [context.read<AppState>().dedicatee],
-      builder: (dialogContext, fields) => AlertDialog(
-        title: Text(l.recipientName, style: FadlFonts.heading(size: 18)),
-        content: TextField(
-          controller: fields[0],
-          autofocus: true,
-          maxLength: 120,
-          decoration: InputDecoration(hintText: l.recipientExample),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(l.cancel),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.pop(dialogContext, fields[0].text.trim()),
-            child: Text(l.save),
-          ),
-        ],
-      ),
-    );
-    if (name == null || name.isEmpty) return;
-    await _settings({'dedicateeName': name});
-    if (mounted) showToast(context, l.nameSaved);
-  }
-
   Future<void> _confirmDelete() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -995,9 +964,8 @@ class _OfflineTafsirSheetState extends State<_OfflineTafsirSheet> {
 }
 
 class _ProfileCard extends StatelessWidget {
-  const _ProfileCard({required this.dedicatee, required this.onEdit});
+  const _ProfileCard({required this.dedicatee});
   final String dedicatee;
-  final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -1045,51 +1013,44 @@ class _ProfileCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          Material(
-            color: Colors.white.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(14),
-            child: InkWell(
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(14),
-              onTap: onEdit,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.volunteer_activism_rounded,
-                      color: FadlColors.goldLight,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            (AppLocalizations.of(context) ??
-                                    lookupAppLocalizations(const Locale('ar')))
-                                .dedicationLabel,
-                            style: FadlFonts.ui(
-                              size: 12,
-                              color: FadlColors.onEmerald,
-                            ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.volunteer_activism_rounded,
+                    color: FadlColors.goldLight,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          (AppLocalizations.of(context) ??
+                                  lookupAppLocalizations(const Locale('ar')))
+                              .dedicationLabel,
+                          style: FadlFonts.ui(
+                            size: 12,
+                            color: FadlColors.onEmerald,
                           ),
-                          Text(
-                            dedicatee,
-                            style: FadlFonts.heading(
-                              size: 16,
-                              color: Colors.white,
-                            ),
+                        ),
+                        Text(
+                          dedicatee,
+                          style: FadlFonts.heading(
+                            size: 16,
+                            color: Colors.white,
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                    const Icon(
-                      Icons.edit_outlined,
-                      color: FadlColors.goldLight,
-                      size: 20,
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
