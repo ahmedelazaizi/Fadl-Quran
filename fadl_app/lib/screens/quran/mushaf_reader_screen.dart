@@ -547,6 +547,12 @@ class _MushafReaderScreenState extends State<MushafReaderScreen>
                                   ),
                                   onAyahTap: _onAyahTap,
                                   onEmptyTap: _toggleChrome,
+                                  tajweed:
+                                      _tajweedEnabled && _tajweed.isDownloaded
+                                      ? _tajweed.pieces
+                                      : null,
+                                  scheme: _tajweedScheme,
+                                  dark: _mode != ReaderMode.day,
                                 )
                               : _MushafPage(
                                   data: snap.data!,
